@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Getirme",
+    "slug": "getirme",
+    "scheme": "getirme",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "plugins": ["expo-router"],
+    "extra": {}
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "app.tagline": "Order it, don't deliver.",
+  "discover.title": "Storefronts near you",
+  "merchant.info": "Merchant info",
+  "cart.title": "Your basket",
+  "cart.checkout": "Complete order",
+  "cart.switch": "Clear basket and add",
+  "intent.SUBMITTED": "Order received",
+  "intent.PREPARING": "Merchant is preparing",
+  "intent.COURIER_ASSIGNED": "Courier picked it up",
+  "intent.EN_ROUTE": "Courier on the way",
+  "intent.COMPLETED": "Order completed",
+  "reveal.title": "Order completed… but nothing came",
+  "reveal.wantIt": "If you really want this"
+}

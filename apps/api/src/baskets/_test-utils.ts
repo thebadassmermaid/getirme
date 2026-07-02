@@ -1,0 +1,1 @@
+export const STAGES_PLACEHOLDER = "SUBMITTED";

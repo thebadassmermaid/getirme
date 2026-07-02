@@ -1,0 +1,15 @@
+{
+  "app.tagline": "Sipariş ver, getirme.",
+  "discover.title": "Yakınındaki vitrinler",
+  "merchant.info": "Restoran bilgisi",
+  "cart.title": "Sepetin",
+  "cart.checkout": "Siparişi tamamla",
+  "cart.switch": "Sepeti boşalt ve ekle",
+  "intent.SUBMITTED": "Siparişin alındı",
+  "intent.PREPARING": "Restoran siparişini hazırlıyor",
+  "intent.COURIER_ASSIGNED": "Kurye siparişini aldı",
+  "intent.EN_ROUTE": "Kurye yola çıktı",
+  "intent.COMPLETED": "Sipariş tamamlandı",
+  "reveal.title": "Sipariş tamamlandı… ama gelmedi",
+  "reveal.wantIt": "Bu lezzeti gerçekten istiyorsan"
+}

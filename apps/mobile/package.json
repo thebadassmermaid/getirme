@@ -1,0 +1,31 @@
+{
+  "name": "@getirme/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "lint": "echo ok",
+    "typecheck": "tsc --noEmit",
+    "test": "echo no-tests",
+    "build": "echo 'expo prebuild/eas build harici'"
+  },
+  "dependencies": {
+    "@getirme/api-client": "workspace:*",
+    "@getirme/config": "workspace:*",
+    "@getirme/domain": "workspace:*",
+    "@getirme/i18n": "workspace:*",
+    "@react-native-async-storage/async-storage": "1.23.1",
+    "expo": "~51.0.0",
+    "expo-constants": "~16.0.0",
+    "expo-localization": "~15.0.0",
+    "expo-router": "~3.5.0",
+    "i18next": "^23.12.2",
+    "react": "18.2.0",
+    "react-i18next": "^15.0.1",
+    "react-native": "0.74.5"
+  },
+  "devDependencies": { "@types/react": "~18.2.79", "typescript": "^5.5.4" }
+}

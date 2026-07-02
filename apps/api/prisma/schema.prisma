@@ -1,0 +1,239 @@
+// Getirme — büyümeye hazır (çok ülke, çok dikey) veri modeli.
+// Para: minor unit (int) + ISO 4217 kod. İçerik: *Translation tablolarıyla i18n.
+
+generator client { provider = "prisma-client-js" }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Vertical       { FOOD RETAIL GROCERY SERVICE }
+enum MerchantStatus { DRAFT ACTIVE PAUSED }
+enum IntentStatus   { SUBMITTED PREPARING COURIER_ASSIGNED EN_ROUTE COMPLETED }
+
+// ---------- Coğrafya & para & dil (ilk sınıf) ----------
+model Currency {
+  code      String     @id            // ISO 4217: TRY, EUR
+  symbol    String
+  minorUnit Int        @default(2)
+  countries Country[]
+}
+model Locale {
+  code String @id   // tr-TR, en-US
+  name String
+}
+
+model Country {
+  code          String     @id        // ISO 3166-1 alpha-2
+  name          String
+  currency      Currency   @relation(fields: [currencyCode], references: [code])
+  currencyCode  String
+  defaultLocale String
+  isActive      Boolean    @default(false)   // feature-flag: ülkeyi açar/kapar
+  regions       Region[]
+  merchants     Merchant[]
+}
+model Region {
+  id          String     @id @default(cuid())
+  name        String
+  country     Country    @relation(fields: [countryCode], references: [code])
+  countryCode String
+  parentId    String?
+  parent      Region?    @relation("RegionTree", fields: [parentId], references: [id])
+  children    Region[]   @relation("RegionTree")
+  merchants   Merchant[]
+  @@index([countryCode])
+}
+
+// ---------- Ticaret çekirdeği (dikeyden bağımsız) ----------
+model Merchant {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  vertical    Vertical        @default(FOOD)   // FOOD -> RETAIL geçişi burada
+  name        String
+  tagline     String?
+  rating      Float           @default(0)
+  ratingCount Int             @default(0)
+  phone       String?
+  addressLine String?
+  hoursText   String?
+  themeKey    String          @default("default")
+  isSponsored Boolean         @default(false)
+  status      MerchantStatus  @default(ACTIVE)
+  country     Country         @relation(fields: [countryCode], references: [code])
+  countryCode String
+  region      Region?         @relation(fields: [regionId], references: [id])
+  regionId    String?
+  media       MerchantMedia[]
+  categories  Category[]
+  items       Item[]
+  translations MerchantTranslation[]
+  subscription Subscription?
+  adPlacements AdPlacement[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  @@index([countryCode, vertical, status])
+}
+model MerchantMedia {
+  id               String   @id @default(cuid())
+  merchant         Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  merchantId       String
+  url              String?          // gerçek foto (Faz 2)
+  placeholderEmoji String?          // prototip görseli
+  label            String?
+  sort             Int      @default(0)
+}
+model Category {
+  id           String   @id @default(cuid())
+  merchant     Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  merchantId   String
+  name         String
+  sort         Int      @default(0)
+  items        Item[]
+  translations CategoryTranslation[]
+  @@index([merchantId, sort])
+}
+model Item {
+  id               String   @id @default(cuid())
+  merchant         Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  merchantId       String
+  category         Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId       String
+  name             String
+  description      String?
+  priceMinor       Int
+  currencyCode     String
+  imageUrl         String?
+  placeholderEmoji String?
+  isAvailable      Boolean  @default(true)
+  translations     ItemTranslation[]
+  @@index([merchantId, categoryId])
+}
+
+// ---------- i18n çeviri tabloları ----------
+model MerchantTranslation {
+  id         String  @id @default(cuid())
+  merchantId String
+  locale     String
+  name       String?
+  tagline    String?
+  @@unique([merchantId, locale])
+}
+model CategoryTranslation {
+  id         String @id @default(cuid())
+  categoryId String
+  locale     String
+  name       String
+  @@unique([categoryId, locale])
+}
+model ItemTranslation {
+  id          String  @id @default(cuid())
+  itemId      String
+  locale      String
+  name        String?
+  description String?
+  @@unique([itemId, locale])
+}
+
+// ---------- Kullanıcı, sepet, intent (çekirdek akış) ----------
+model User {
+  id          String   @id @default(cuid())
+  handle      String?  @unique
+  countryCode String
+  locale      String   @default("tr-TR")
+  walletMinor Int      @default(0)   // sahte cüzdan bakiyesi
+  savedMinor  Int      @default(0)   // göz tokluğuyla biriktirilen (kaçınılan harcama)
+  createdAt   DateTime @default(now())
+  baskets     Basket[]
+  intents     Intent[]
+}
+model Basket {
+  id         String       @id @default(cuid())
+  user       User         @relation(fields: [userId], references: [id])
+  userId     String
+  merchantId String?      // TEK-merchant kuralı serviste zorlanır
+  items      BasketItem[]
+  updatedAt  DateTime     @updatedAt
+}
+model BasketItem {
+  id       String @id @default(cuid())
+  basket   Basket @relation(fields: [basketId], references: [id], onDelete: Cascade)
+  basketId String
+  itemId   String
+  qty      Int    @default(1)
+}
+model Intent {
+  id           String        @id @default(cuid())
+  user         User          @relation(fields: [userId], references: [id])
+  userId       String
+  merchantId   String
+  totalMinor   Int
+  currencyCode String
+  status       IntentStatus  @default(SUBMITTED)  // teslimat kurgusu durumları
+  items        IntentItem[]
+  referral     ReferralClick?
+  createdAt    DateTime      @default(now())
+  @@index([userId, createdAt])
+  @@index([merchantId, createdAt])
+}
+model IntentItem {
+  id                 String @id @default(cuid())
+  intent             Intent @relation(fields: [intentId], references: [id], onDelete: Cascade)
+  intentId           String
+  itemId             String
+  nameSnapshot       String
+  priceMinorSnapshot Int
+  qty                Int
+}
+
+// ---------- Gelir: sponsorluk, reklam, yönlendirme ----------
+model SponsorshipPlan {
+  code             String @id            // FREE, FEATURED, PREMIUM
+  name             String
+  monthlyPriceMinor Int
+  currencyCode     String
+  perks            Json
+}
+model Subscription {
+  id         String   @id @default(cuid())
+  merchant   Merchant @relation(fields: [merchantId], references: [id])
+  merchantId String   @unique
+  planCode   String
+  status     String   @default("active")
+  startedAt  DateTime @default(now())
+}
+model AdPlacement {
+  id          String   @id @default(cuid())
+  merchant    Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  merchantId  String
+  slot        String            // FEED_TOP, CATEGORY_TOP
+  countryCode String
+  regionId    String?
+  weight      Int      @default(1)
+  activeFrom  DateTime @default(now())
+  activeTo    DateTime?
+  @@index([countryCode, slot])
+}
+model ReferralClick {
+  id         String   @id @default(cuid())
+  intent     Intent   @relation(fields: [intentId], references: [id], onDelete: Cascade)
+  intentId   String   @unique
+  merchantId String
+  userId     String
+  target     String            // partner / harici sipariş url
+  createdAt  DateTime @default(now())
+}
+
+// ---------- Analitik: niyet sinyali (veri ürünü) ----------
+model AnalyticsEvent {
+  id          String   @id @default(cuid())
+  type        String            // MERCHANT_VIEW, ITEM_ADD, INTENT_SUBMIT, REVEAL_VIEW, REFERRAL_CLICK
+  userId      String?
+  merchantId  String?
+  itemId      String?
+  countryCode String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  @@index([type, createdAt])
+  @@index([merchantId, type])
+}

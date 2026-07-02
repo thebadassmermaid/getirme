@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "jsx": "react-native", "moduleResolution": "Bundler", "types": ["react", "expo-router"] },
+  "include": ["app", "src", "app.json"]
+}
